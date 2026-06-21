@@ -1,0 +1,1137 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>단어 망원경: 시공간을 넘는 낱말 여행</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2310254b'/%3E%3Ccircle cx='25' cy='24' r='12' fill='none' stroke='%23ffd36e' stroke-width='6'/%3E%3Cpath d='M35 34l16 16' stroke='%23ffd36e' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ["Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "system-ui", "sans-serif"],
+            display: ["Georgia", "Apple SD Gothic Neo", "Noto Serif KR", "serif"]
+          },
+          colors: {
+            night: "#10254b",
+            ink: "#12203a",
+            parchment: "#fff4d8",
+            lantern: "#ffd36e",
+            tide: "#77d8ff",
+            rose: "#f2a4a0"
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --night: #10254b;
+      --night-deep: #08152f;
+      --ink: #12203a;
+      --parchment: #fff4d8;
+      --parchment-edge: #e7c66f;
+      --lantern: #ffd36e;
+      --tide: #77d8ff;
+      --rose: #f2a4a0;
+      --mint: #b8f5cf;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--parchment);
+      font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+      background:
+        radial-gradient(circle at 18% 16%, rgba(119, 216, 255, 0.16), transparent 24rem),
+        radial-gradient(circle at 82% 10%, rgba(255, 211, 110, 0.15), transparent 20rem),
+        linear-gradient(180deg, var(--night) 0%, var(--night-deep) 72%, #071020 100%);
+      overflow-x: hidden;
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        radial-gradient(circle, rgba(255, 244, 216, 0.92) 0 1px, transparent 1.5px),
+        radial-gradient(circle, rgba(119, 216, 255, 0.7) 0 1px, transparent 1.5px),
+        radial-gradient(circle, rgba(255, 211, 110, 0.6) 0 1px, transparent 1.5px);
+      background-position: 28px 42px, 90px 130px, 160px 72px;
+      background-size: 180px 180px, 230px 230px, 310px 310px;
+      opacity: 0.58;
+      animation: twinkle 5s ease-in-out infinite alternate;
+    }
+
+    body::after {
+      background-size: 270px 270px, 360px 360px, 420px 420px;
+      filter: blur(0.3px);
+      opacity: 0.34;
+      animation-duration: 7s;
+    }
+
+    @keyframes twinkle {
+      from { opacity: 0.36; transform: translateY(0); }
+      to { opacity: 0.72; transform: translateY(-6px); }
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .constellation {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    .constellation span {
+      position: absolute;
+      color: rgba(255, 244, 216, 0.24);
+      font-size: clamp(32px, 6vw, 84px);
+      font-weight: 700;
+      text-shadow: 0 0 28px rgba(255, 211, 110, 0.18);
+      transform: rotate(var(--tilt));
+      white-space: nowrap;
+    }
+
+    .top-card {
+      border: 1px solid rgba(255, 244, 216, 0.22);
+      background: rgba(8, 21, 47, 0.62);
+      box-shadow: 0 18px 60px rgba(0, 0, 0, 0.26);
+      backdrop-filter: blur(16px);
+    }
+
+    .stamp-counter {
+      border: 1px solid rgba(255, 211, 110, 0.46);
+      background: rgba(255, 244, 216, 0.12);
+      color: var(--parchment);
+    }
+
+    .control-deck {
+      border: 1px solid rgba(255, 244, 216, 0.18);
+      background: rgba(8, 21, 47, 0.48);
+      box-shadow: 0 14px 44px rgba(0, 0, 0, 0.18);
+      backdrop-filter: blur(14px);
+    }
+
+    .era-tab,
+    .page-button {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(255, 244, 216, 0.18);
+      color: rgba(255, 244, 216, 0.78);
+      background: rgba(255, 255, 255, 0.06);
+      transition: transform 120ms ease, border-color 140ms ease, background 140ms ease, color 140ms ease;
+    }
+
+    .era-tab:hover,
+    .era-tab:focus-visible,
+    .page-button:hover,
+    .page-button:focus-visible {
+      outline: none;
+      transform: translateY(-1px);
+      border-color: rgba(255, 211, 110, 0.76);
+      color: var(--parchment);
+      background: rgba(255, 244, 216, 0.12);
+    }
+
+    .era-tab.is-active {
+      border-color: rgba(255, 211, 110, 0.86);
+      color: var(--ink);
+      background: var(--lantern);
+      box-shadow: 0 10px 28px rgba(255, 211, 110, 0.18);
+    }
+
+    .page-button:disabled {
+      cursor: not-allowed;
+      opacity: 0.45;
+      transform: none;
+    }
+
+    .page-button.has-more {
+      border-color: rgba(255, 211, 110, 0.94);
+      background: linear-gradient(135deg, var(--lantern), #fff0b9);
+      color: var(--ink);
+      box-shadow: 0 0 0 0 rgba(255, 211, 110, 0.48), 0 14px 30px rgba(255, 211, 110, 0.18);
+      animation: next-page-pulse 1.35s ease-in-out infinite;
+    }
+
+    .page-button.has-more::after {
+      content: "";
+      position: absolute;
+      inset: -45% -25%;
+      background: linear-gradient(100deg, transparent 28%, rgba(255, 255, 255, 0.62) 48%, transparent 68%);
+      pointer-events: none;
+      transform: translateX(-120%) rotate(14deg);
+      animation: next-page-shine 2.2s ease-in-out infinite;
+    }
+
+    @keyframes next-page-pulse {
+      0%, 100% {
+        transform: translateY(0);
+        box-shadow: 0 0 0 0 rgba(255, 211, 110, 0.46), 0 14px 30px rgba(255, 211, 110, 0.18);
+      }
+
+      50% {
+        transform: translateY(-2px);
+        box-shadow: 0 0 0 8px rgba(255, 211, 110, 0.08), 0 18px 36px rgba(255, 211, 110, 0.28);
+      }
+    }
+
+    @keyframes next-page-shine {
+      0%, 42% { transform: translateX(-120%) rotate(14deg); }
+      70%, 100% { transform: translateX(120%) rotate(14deg); }
+    }
+
+    .sky-stage {
+      position: relative;
+      min-height: min(72vh, 720px);
+      border: 1px solid rgba(255, 244, 216, 0.18);
+      background:
+        radial-gradient(circle at 50% 48%, rgba(119, 216, 255, 0.18), transparent 18rem),
+        radial-gradient(circle at 50% 50%, rgba(255, 211, 110, 0.11), transparent 26rem),
+        rgba(255, 255, 255, 0.04);
+      box-shadow: inset 0 0 90px rgba(119, 216, 255, 0.08), 0 24px 80px rgba(0, 0, 0, 0.28);
+      overflow: hidden;
+    }
+
+    .sky-stage::before {
+      content: "";
+      position: absolute;
+      left: 4%;
+      right: 4%;
+      bottom: 0;
+      height: 95px;
+      background:
+        linear-gradient(135deg, transparent 0 15%, rgba(255, 244, 216, 0.12) 15% 17%, transparent 17% 100%),
+        linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.22));
+      clip-path: polygon(0 76%, 8% 50%, 15% 68%, 23% 42%, 33% 74%, 44% 54%, 54% 70%, 64% 38%, 75% 72%, 85% 49%, 92% 68%, 100% 56%, 100% 100%, 0 100%);
+      opacity: 0.72;
+    }
+
+    .era-tag {
+      position: absolute;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 13px;
+      border: 1px solid rgba(255, 244, 216, 0.18);
+      border-radius: 999px;
+      color: rgba(255, 244, 216, 0.78);
+      background: rgba(8, 21, 47, 0.42);
+      font-size: 13px;
+      backdrop-filter: blur(10px);
+    }
+
+    .target-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+    }
+
+    .telescope-wrap {
+      position: absolute;
+      inset: 50% auto auto 50%;
+      width: min(42vw, 430px);
+      aspect-ratio: 1;
+      transform: translate(-50%, -46%);
+      display: grid;
+      place-items: center;
+    }
+
+    .lens {
+      position: relative;
+      width: 52%;
+      aspect-ratio: 1;
+      border-radius: 999px;
+      border: 11px solid rgba(255, 211, 110, 0.95);
+      background:
+        radial-gradient(circle at 35% 32%, rgba(255, 255, 255, 0.92), rgba(119, 216, 255, 0.42) 16%, rgba(16, 37, 75, 0.82) 54%, rgba(8, 21, 47, 0.94) 100%);
+      box-shadow:
+        0 0 0 12px rgba(255, 211, 110, 0.12),
+        0 0 80px rgba(119, 216, 255, 0.38),
+        inset 0 0 42px rgba(255, 255, 255, 0.16);
+      transition: transform 240ms ease, box-shadow 240ms ease;
+    }
+
+    .lens::before,
+    .lens::after {
+      content: "";
+      position: absolute;
+      inset: 18%;
+      border: 1.5px solid rgba(255, 244, 216, 0.78);
+      border-radius: 999px;
+    }
+
+    .lens::after {
+      inset: 49% 10% auto;
+      height: 2px;
+      border: 0;
+      border-radius: 0;
+      background: rgba(255, 244, 216, 0.78);
+      box-shadow: 0 -54px 0 -0.5px rgba(255, 244, 216, 0.54), 0 54px 0 -0.5px rgba(255, 244, 216, 0.54);
+    }
+
+    .scope-body {
+      position: absolute;
+      width: 44%;
+      height: 18%;
+      right: 1%;
+      top: 57%;
+      border-radius: 999px 22px 22px 999px;
+      background: linear-gradient(90deg, #7b4b27, #d89744 54%, #f6cf76);
+      transform: rotate(28deg);
+      transform-origin: left center;
+      box-shadow: 0 16px 28px rgba(0, 0, 0, 0.26), inset 0 0 16px rgba(255, 255, 255, 0.2);
+    }
+
+    .scope-body::after {
+      content: "";
+      position: absolute;
+      right: -12%;
+      top: 18%;
+      width: 22%;
+      height: 64%;
+      border-radius: 8px;
+      background: #f4bd59;
+      box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.16);
+    }
+
+    .tripod {
+      position: absolute;
+      left: 50%;
+      bottom: 10%;
+      width: 6px;
+      height: 32%;
+      background: rgba(255, 211, 110, 0.74);
+      transform: translateX(-50%);
+      border-radius: 999px;
+      box-shadow:
+        -42px 42px 0 -1px rgba(255, 211, 110, 0.36),
+        42px 42px 0 -1px rgba(255, 211, 110, 0.36);
+    }
+
+    .scan-ring {
+      position: absolute;
+      width: 64%;
+      aspect-ratio: 1;
+      border-radius: 999px;
+      border: 1px dashed rgba(119, 216, 255, 0.58);
+      box-shadow: 0 0 28px rgba(119, 216, 255, 0.12);
+      animation: slow-spin 18s linear infinite;
+    }
+
+    .is-aiming .lens {
+      transform: scale(1.09);
+      box-shadow:
+        0 0 0 18px rgba(255, 211, 110, 0.14),
+        0 0 115px rgba(119, 216, 255, 0.62),
+        inset 0 0 42px rgba(255, 255, 255, 0.2);
+    }
+
+    .is-aiming .scan-ring {
+      animation: aim-pulse 680ms ease-out 1;
+    }
+
+    @keyframes slow-spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes aim-pulse {
+      0% { transform: scale(0.72) rotate(0deg); opacity: 0.2; }
+      60% { transform: scale(1.16) rotate(160deg); opacity: 1; }
+      100% { transform: scale(1) rotate(230deg); opacity: 0.72; }
+    }
+
+    .word-target {
+      position: absolute;
+      left: var(--x);
+      top: var(--y);
+      transform: translate(-50%, -50%);
+      min-width: 132px;
+      border: 1px solid rgba(255, 244, 216, 0.26);
+      background: rgba(255, 244, 216, 0.12);
+      color: var(--parchment);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.22);
+      transition: transform 160ms ease, border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+    }
+
+    .word-target:hover,
+    .word-target:focus-visible {
+      transform: translate(-50%, -50%) translateY(-4px) scale(1.03);
+      outline: none;
+      border-color: rgba(255, 211, 110, 0.9);
+      background: rgba(255, 244, 216, 0.2);
+      box-shadow: 0 18px 42px rgba(255, 211, 110, 0.16);
+    }
+
+    .word-target.is-active {
+      border-color: rgba(119, 216, 255, 0.95);
+      box-shadow: 0 0 0 4px rgba(119, 216, 255, 0.16), 0 18px 44px rgba(119, 216, 255, 0.16);
+    }
+
+    .word-target.is-collected .stamp {
+      opacity: 1;
+      transform: rotate(-8deg) scale(1);
+      visibility: visible;
+    }
+
+    .word-tag {
+      color: var(--lantern);
+    }
+
+    .word-target[data-accent="tide"] .word-tag {
+      color: var(--tide);
+    }
+
+    .word-target[data-accent="rose"] .word-tag {
+      color: var(--rose);
+    }
+
+    .stamp {
+      position: absolute;
+      right: -10px;
+      top: -13px;
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border: 2px solid var(--mint);
+      border-radius: 999px;
+      background: rgba(18, 32, 58, 0.92);
+      color: var(--mint);
+      font-size: 15px;
+      font-weight: 900;
+      visibility: hidden;
+      opacity: 0;
+      transform: rotate(-8deg) scale(0.6);
+      transition: opacity 160ms ease, transform 160ms ease, visibility 160ms ease;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(2, 8, 20, 0.68);
+      backdrop-filter: blur(8px);
+    }
+
+    .modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .origin-card {
+      width: min(94vw, 680px);
+      max-height: min(86vh, 760px);
+      overflow: auto;
+      border: 2px solid var(--parchment-edge);
+      border-radius: 24px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 244, 216, 0.96)),
+        var(--parchment);
+      color: var(--ink);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.42);
+      transform: translateY(10px) scale(0.98);
+      animation: card-in 220ms ease forwards;
+    }
+
+    @keyframes card-in {
+      to { transform: translateY(0) scale(1); }
+    }
+
+    .route-line {
+      height: 2px;
+      flex: 1;
+      background: repeating-linear-gradient(90deg, rgba(18, 32, 58, 0.24) 0 10px, transparent 10px 18px);
+    }
+
+    .modal-close {
+      border: 1px solid rgba(18, 32, 58, 0.18);
+      background: rgba(255, 255, 255, 0.54);
+    }
+
+    .modal-close:hover,
+    .modal-close:focus-visible {
+      outline: none;
+      border-color: rgba(18, 32, 58, 0.42);
+      background: rgba(255, 255, 255, 0.88);
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      z-index: 50;
+      transform: translateX(-50%) translateY(18px);
+      visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+
+    .toast.is-showing {
+      visibility: visible;
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 760px) {
+      .app-shell {
+        padding: 14px;
+      }
+
+      .sky-stage {
+        min-height: 820px;
+      }
+
+      .telescope-wrap {
+        width: min(78vw, 360px);
+        top: 36%;
+      }
+
+      .target-layer {
+        inset: auto 18px 20px;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .word-target {
+        position: relative;
+        left: auto;
+        top: auto;
+        min-width: 0;
+        width: 100%;
+        transform: none;
+        padding-inline: 16px;
+      }
+
+      .word-target:hover,
+      .word-target:focus-visible {
+        transform: translateY(-3px);
+      }
+
+      .era-tag {
+        font-size: 12px;
+        padding: 7px 10px;
+      }
+
+      .era-tag.hide-mobile {
+        display: none;
+      }
+
+      .origin-card {
+        max-height: 92vh;
+        border-radius: 20px;
+      }
+
+      .modal-content {
+        padding: 18px 22px 0 !important;
+      }
+
+      .modal-content #modalBody {
+        font-size: 16px;
+        line-height: 1.7;
+      }
+
+      .modal-actions {
+        margin: 18px 0 0;
+        padding: 0 0 18px;
+      }
+
+      .modal-actions #laterButton {
+        display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="constellation" aria-hidden="true">
+      <span style="--tilt:-10deg; left:7%; top:20%;">감저</span>
+      <span style="--tilt:9deg; right:9%; top:24%;">전기</span>
+      <span style="--tilt:-5deg; left:12%; bottom:13%;">개항</span>
+      <span style="--tilt:13deg; right:12%; bottom:16%;">교통</span>
+    </div>
+
+    <header class="top-card mx-auto flex max-w-6xl flex-col gap-4 rounded-3xl px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
+      <div>
+        <p class="text-sm font-semibold tracking-[0.22em] text-tide">WORD TELESCOPE</p>
+        <h1 class="mt-1 text-balance text-2xl font-black leading-tight sm:text-3xl lg:text-4xl">
+          📜 단어 망원경: 시공간을 넘는 낱말 여행
+        </h1>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="stamp-counter rounded-2xl px-4 py-3 text-sm font-bold shadow-lg" aria-live="polite">
+          내 수집품: <span id="collectionCount" class="text-lantern">0</span>/<span id="collectionTotal">12</span>
+        </div>
+        <button id="resetButton" type="button" class="rounded-2xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-bold text-white transition hover:border-white/40 hover:bg-white/16 focus:outline-none focus:ring-2 focus:ring-tide">
+          초기화
+        </button>
+      </div>
+    </header>
+
+    <main class="mx-auto mt-5 max-w-6xl">
+      <section class="control-deck mb-4 flex flex-col gap-3 rounded-3xl px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5" aria-label="단어 시대와 페이지 선택">
+        <div id="eraTabs" class="flex flex-wrap gap-2" role="tablist" aria-label="시대별 단어 보기"></div>
+        <div class="flex items-center justify-between gap-3 sm:justify-end">
+          <button id="prevPage" type="button" class="page-button rounded-2xl px-4 py-3 text-sm font-black">이전 별자리</button>
+          <span id="pageInfo" class="min-w-16 text-center text-sm font-black text-white/82" aria-live="polite">1 / 2</span>
+          <button id="nextPage" type="button" class="page-button rounded-2xl px-4 py-3 text-sm font-black">다음 별자리</button>
+        </div>
+      </section>
+
+      <section class="sky-stage rounded-[2rem]" aria-label="단어 망원경 탐구 화면">
+        <div class="era-tag left-6 top-6 sm:left-10 sm:top-10">조선 후기 <span class="text-lantern">실학과 구황</span></div>
+        <div class="era-tag hide-mobile bottom-7 right-6 sm:bottom-10 sm:right-10">개항기 <span class="text-tide">새 문물</span></div>
+
+        <div id="stage" class="telescope-wrap" aria-hidden="true">
+          <div class="scan-ring"></div>
+          <div class="scope-body"></div>
+          <div class="tripod"></div>
+          <div class="lens"></div>
+        </div>
+
+        <div id="targetLayer" class="target-layer" aria-live="polite"></div>
+
+        <div class="absolute left-1/2 top-8 hidden w-[min(88%,520px)] -translate-x-1/2 rounded-3xl border border-white/15 bg-[#08152f]/55 px-5 py-4 text-center text-sm leading-6 text-white/76 shadow-2xl backdrop-blur-md sm:block">
+          망원경이 단어를 조준하면, 낱말이 어느 시대와 어떤 길을 지나 우리말이 되었는지 카드로 펼쳐집니다.
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="originModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalBody">
+    <article class="origin-card">
+      <div class="flex items-start justify-between gap-4 border-b border-[#12203a]/15 px-6 py-5 sm:px-8">
+        <div>
+          <p id="modalKind" class="text-sm font-black tracking-[0.18em] text-[#6f4f00]"></p>
+          <h2 id="modalTitle" class="mt-1 text-3xl font-black leading-tight sm:text-4xl"></h2>
+        </div>
+        <button id="closeButton" type="button" class="modal-close grid h-11 w-11 shrink-0 place-items-center rounded-full text-xl font-black" aria-label="팝업 닫기">×</button>
+      </div>
+
+      <div class="modal-content px-6 py-6 sm:px-8">
+        <div class="mb-6 flex items-center gap-3 text-sm font-bold text-[#2f4367]">
+          <span id="modalFrom" class="rounded-full bg-white/62 px-3 py-2"></span>
+          <span class="route-line" aria-hidden="true"></span>
+          <span id="modalTo" class="rounded-full bg-white/62 px-3 py-2"></span>
+        </div>
+
+        <p id="modalBody" class="text-lg font-semibold leading-8 text-[#12203a]"></p>
+
+        <div class="mt-6 grid gap-3 sm:grid-cols-2">
+          <div class="rounded-2xl border border-[#12203a]/12 bg-white/54 p-4">
+            <p class="text-xs font-black tracking-[0.18em] text-[#6f4f00]">낱말 갈래</p>
+            <p id="modalType" class="mt-2 text-base font-bold"></p>
+          </div>
+          <div class="rounded-2xl border border-[#12203a]/12 bg-white/54 p-4">
+            <p class="text-xs font-black tracking-[0.18em] text-[#6f4f00]">역사 배경</p>
+            <p id="modalHistory" class="mt-2 text-base font-bold"></p>
+          </div>
+        </div>
+
+        <div class="mt-6 rounded-2xl bg-[#12203a] p-5 text-white">
+          <p class="text-xs font-black tracking-[0.2em] text-lantern">탐구 질문</p>
+          <p id="modalQuestion" class="mt-2 text-base font-semibold leading-7"></p>
+        </div>
+
+        <div class="modal-actions mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <button id="laterButton" type="button" class="rounded-2xl border border-[#12203a]/18 px-5 py-3 font-bold text-[#12203a] transition hover:bg-white/70 focus:outline-none focus:ring-2 focus:ring-[#12203a]/30">
+            더 둘러보기
+          </button>
+          <button id="collectButton" type="button" class="rounded-2xl bg-[#10254b] px-6 py-3 font-black text-white shadow-lg transition hover:bg-[#17396e] focus:outline-none focus:ring-2 focus:ring-[#10254b]/40">
+            확인하고 도장 찍기
+          </button>
+        </div>
+      </div>
+    </article>
+  </div>
+
+  <div id="toast" class="toast rounded-2xl border border-white/18 bg-[#08152f]/92 px-5 py-3 text-sm font-bold text-white shadow-2xl backdrop-blur" role="status" aria-live="polite" aria-hidden="true"></div>
+
+  <script>
+    const WORDS = [
+      {
+        key: "sweet-potato",
+        era: "late-joseon",
+        title: "고구마",
+        tag: "1763",
+        accent: "lantern",
+        summary: "구황작물의 여행",
+        kind: "조선 후기 구황작물과 함께 퍼진 낱말",
+        from: "대마도",
+        to: "조선",
+        type: "한자어 기록과 고유어식 이름이 함께 쓰인 낱말",
+        history: "영조 때 조엄이 들여온 작물",
+        body: "조선 영조 시대인 1763년, 통신사 조엄이 일본 대마도에서 고구마를 가져와 굶주림을 덜 수 있는 구황작물로 알렸어요. 초기 기록에는 '감저'라는 이름도 보였고, 시간이 지나며 오늘날의 '고구마'라는 말로 널리 쓰이게 되었어요.",
+        question: "먹을거리 하나가 이동하면, 그 먹을거리를 부르는 말도 함께 바뀔 수 있을까요?"
+      },
+      {
+        key: "tobacco",
+        era: "late-joseon",
+        title: "담배",
+        tag: "17세기",
+        accent: "rose",
+        summary: "새 작물과 말의 이동",
+        kind: "여러 나라를 거쳐 우리말 소리로 굳어진 낱말",
+        from: "세계 교역",
+        to: "조선",
+        type: "외래계 낱말",
+        history: "17세기 초 동아시아 교류와 새 작물 유입",
+        body: "담배는 남아메리카 원산 식물이 세계로 퍼진 뒤 17세기 초 일본을 거쳐 조선에 알려졌다고 해요. 이름도 여러 말을 거치며 우리말 소리로 굳어졌고, 옛이야기 표현 속에도 남았어요. 오늘날에는 건강에 해롭다는 점도 함께 배웁니다.",
+        question: "물건이 여러 나라를 지나오면, 이름의 소리도 조금씩 달라질까요?"
+      },
+      {
+        key: "bus",
+        era: "opening",
+        title: "버스",
+        tag: "외래어",
+        accent: "tide",
+        summary: "도시 교통의 말",
+        kind: "서양 교통 문화와 함께 온 외래어",
+        from: "영어 bus",
+        to: "우리말",
+        type: "외래어",
+        history: "개항 이후 새 교통수단과 도시 생활의 확산",
+        body: "버스는 영어 'bus'에서 온 외래어예요. 개항 이후 서양식 교통수단과 도시 문화가 알려지고, 20세기 대중교통이 널리 퍼지면서 사람을 함께 실어 나르는 차를 가리키는 말로 우리말에 자리 잡았어요.",
+        question: "새로운 물건이 들어올 때, 우리는 새 낱말을 만들까요, 아니면 원래 말을 빌려올까요?"
+      },
+      {
+        key: "telephone",
+        era: "opening",
+        title: "전화기",
+        tag: "한자어",
+        accent: "rose",
+        summary: "소리를 전하는 새 기술",
+        kind: "근대 기술을 설명한 한자어",
+        from: "전기 + 말",
+        to: "전화기",
+        type: "한자어",
+        history: "개항기 전신과 전화 기술의 도입",
+        body: "전화기는 '전기로 말을 전한다'는 뜻을 담은 한자어 '전화'에 물건을 나타내는 '-기'가 붙은 말이에요. 개항기 이후 전신과 전화 같은 근대 통신 기술이 들어오며, 멀리 있는 사람과 소리로 이야기하는 새 문물을 설명하는 낱말이 되었어요.",
+        question: "한자어는 새 기술의 뜻을 짧고 정확하게 설명할 때 어떤 도움이 될까요?"
+      },
+      {
+        key: "coffee",
+        era: "opening",
+        title: "커피",
+        tag: "가배",
+        accent: "lantern",
+        summary: "서양 음료의 이름",
+        kind: "음료 문화와 함께 들어온 외래어",
+        from: "영어 coffee",
+        to: "커피",
+        type: "외래어",
+        history: "19세기 말 서양식 음료 문화의 유입",
+        body: "커피는 영어 'coffee'에서 온 외래어예요. 19세기 말 서양 문물이 들어오며 궁궐과 외국인 거류지를 통해 알려졌고, 한자 소리로 적은 '가배', 서양의 탕이라는 뜻의 '양탕국' 같은 이름도 함께 쓰였어요.",
+        question: "같은 물건을 부르는 말이 여러 개 생기면, 어떤 말이 오래 살아남을까요?"
+      },
+      {
+        key: "newspaper",
+        era: "opening",
+        title: "신문",
+        tag: "1883",
+        accent: "tide",
+        summary: "새 소식의 종이",
+        kind: "근대 언론 문화를 설명한 한자어",
+        from: "새 소식",
+        to: "신문",
+        type: "한자어",
+        history: "1883년 한성순보와 근대 언론",
+        body: "신문은 나라 안팎의 새 소식을 글로 전하는 매체를 가리키는 한자어예요. 1883년 정부가 발행한 한성순보 같은 근대 신문이 나오며, 사람들은 세상의 변화를 종이로 읽고 토론하는 경험을 하게 되었어요.",
+        question: "정보를 전하는 방법이 달라지면, 사람들이 쓰는 낱말도 달라질까요?"
+      },
+      {
+        key: "stamp",
+        era: "opening",
+        title: "우표",
+        tag: "1884",
+        accent: "rose",
+        summary: "편지의 작은 표",
+        kind: "근대 우편 제도와 함께 자리 잡은 한자어",
+        from: "우편 제도",
+        to: "우표",
+        type: "한자어",
+        history: "1884년 근대 우편 업무의 시작",
+        body: "우표는 우편 요금을 냈다는 표시로 편지에 붙이는 작은 표예요. 1884년 우정총국을 중심으로 근대 우편 제도가 시작되면서, 편지를 멀리 보내는 방법과 함께 새 낱말도 자리 잡았어요.",
+        question: "작은 종이표 하나가 편지의 이동을 증명한다는 점은 왜 신기할까요?"
+      },
+      {
+        key: "post-office",
+        era: "opening",
+        title: "우체국",
+        tag: "우정총국",
+        accent: "lantern",
+        summary: "편지가 모이는 곳",
+        kind: "근대 행정 기관을 가리키는 한자어",
+        from: "우정총국",
+        to: "우체국",
+        type: "한자어",
+        history: "1884년 근대식 우편 기관의 등장",
+        body: "우체국은 우편물을 맡아 보내고 받는 기관을 뜻해요. 개항기 조선은 우정총국을 세워 근대식 우편 업무를 시도했고, 이후 편지와 소포가 오가는 생활 속 말로 익숙해졌어요.",
+        question: "기관이 새로 생기면, 그 기관을 부르는 낱말은 어떻게 만들어질까요?"
+      },
+      {
+        key: "tram",
+        era: "empire",
+        title: "전차",
+        tag: "1899",
+        accent: "tide",
+        summary: "전기로 달린 차",
+        kind: "근대 교통 기술을 풀이한 한자어",
+        from: "전기 + 차",
+        to: "전차",
+        type: "한자어",
+        history: "1899년 서울 전차 운행",
+        body: "전차는 전기의 힘으로 선로 위를 달리는 차라는 뜻이에요. 1899년 서울에 전차가 다니기 시작하면서, 사람들은 말이나 가마가 아닌 새 교통수단을 부르는 낱말을 배우게 되었어요.",
+        question: "전기라는 새 에너지가 사람들의 이동 방식과 낱말을 어떻게 바꾸었을까요?"
+      },
+      {
+        key: "train",
+        era: "empire",
+        title: "기차",
+        tag: "철도",
+        accent: "rose",
+        summary: "철길 위의 교통",
+        kind: "철도 교통의 확산과 함께 쓰인 한자어",
+        from: "철도",
+        to: "기차",
+        type: "한자어",
+        history: "1899년 경인철도 개통",
+        body: "기차는 증기의 힘으로 달리는 차라는 뜻에서 널리 쓰인 한자어예요. 1899년 경인철도가 열리며 서울과 인천을 잇는 철길이 생겼고, 철도와 기차는 근대 교통을 보여 주는 대표 낱말이 되었어요.",
+        question: "기차가 생기기 전과 뒤의 시간 감각은 어떻게 달라졌을까요?"
+      },
+      {
+        key: "photo",
+        era: "opening",
+        title: "사진",
+        tag: "빛",
+        accent: "lantern",
+        summary: "모습을 남기는 기술",
+        kind: "새 기록 기술을 설명한 한자어",
+        from: "카메라",
+        to: "사진",
+        type: "한자어",
+        history: "개항기 사진관과 초상 문화",
+        body: "사진은 빛을 이용해 실제 모습을 남기는 기술을 가리키는 한자어예요. 개항기에는 사진관과 카메라가 알려지며 초상화를 그리던 방식과 다른, 모습을 빠르게 기록하는 새 문화가 생겼어요.",
+        question: "그림으로 남기던 얼굴을 사진으로 남기게 되면, 기록의 느낌은 어떻게 달라질까요?"
+      },
+      {
+        key: "telegram",
+        era: "opening",
+        title: "전보",
+        tag: "전신",
+        accent: "tide",
+        summary: "전기로 보낸 소식",
+        kind: "근대 통신 기술을 풀이한 한자어",
+        from: "전기 + 소식",
+        to: "전보",
+        type: "한자어",
+        history: "개항기 전신망과 빠른 소식",
+        body: "전보는 전기를 이용해 글 소식을 멀리 보내는 통신을 가리켜요. 개항기 전신 기술이 들어오면서 며칠씩 걸리던 소식이 훨씬 빠르게 오갔고, 사람들은 '전신', '전보' 같은 새 낱말을 쓰기 시작했어요.",
+        question: "소식이 빨라지면, 사람들의 생활과 말하기 방식도 빨라질까요?"
+      }
+    ];
+
+    const ERAS = [
+      { key: "all", label: "전체" },
+      { key: "late-joseon", label: "조선 후기" },
+      { key: "opening", label: "개항기" },
+      { key: "empire", label: "대한제국기" }
+    ];
+
+    const TARGET_POSITION_SETS = {
+      1: [
+        { x: "18%", y: "48%" }
+      ],
+      2: [
+        { x: "18%", y: "46%" },
+        { x: "82%", y: "56%" }
+      ],
+      3: [
+        { x: "16%", y: "42%" },
+        { x: "82%", y: "34%" },
+        { x: "30%", y: "76%" }
+      ],
+      4: [
+        { x: "15%", y: "37%" },
+        { x: "82%", y: "32%" },
+        { x: "27%", y: "76%" },
+        { x: "78%", y: "76%" }
+      ],
+      5: [
+        { x: "15%", y: "34%" },
+        { x: "32%", y: "24%" },
+        { x: "84%", y: "35%" },
+        { x: "28%", y: "76%" },
+        { x: "76%", y: "76%" }
+      ],
+      6: [
+        { x: "15%", y: "34%" },
+        { x: "32%", y: "24%" },
+        { x: "68%", y: "24%" },
+        { x: "85%", y: "34%" },
+        { x: "30%", y: "76%" },
+        { x: "70%", y: "76%" }
+      ]
+    };
+
+    const WORD_MAP = Object.fromEntries(WORDS.map((word) => [word.key, word]));
+    const WORDS_PER_PAGE = 6;
+    const STORAGE_KEY = "word-telescope-collection-v1";
+    const stage = document.querySelector("#stage");
+    const modal = document.querySelector("#originModal");
+    const closeButton = document.querySelector("#closeButton");
+    const laterButton = document.querySelector("#laterButton");
+    const collectButton = document.querySelector("#collectButton");
+    const resetButton = document.querySelector("#resetButton");
+    const countEl = document.querySelector("#collectionCount");
+    const totalEl = document.querySelector("#collectionTotal");
+    const targetLayer = document.querySelector("#targetLayer");
+    const eraTabs = document.querySelector("#eraTabs");
+    const prevPage = document.querySelector("#prevPage");
+    const nextPage = document.querySelector("#nextPage");
+    const pageInfo = document.querySelector("#pageInfo");
+    const toast = document.querySelector("#toast");
+    let currentEra = "all";
+    let currentPage = 0;
+    let currentWordKey = null;
+    let lastFocused = null;
+    let collected = loadCollection();
+
+    function loadCollection() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        return new Set(saved.filter((key) => WORD_MAP[key]));
+      } catch {
+        return new Set();
+      }
+    }
+
+    function saveCollection() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(collected)));
+    }
+
+    function getVisibleWords() {
+      if (currentEra === "all") return WORDS;
+      return WORDS.filter((word) => word.era === currentEra);
+    }
+
+    function getPageCount() {
+      return Math.max(1, Math.ceil(getVisibleWords().length / WORDS_PER_PAGE));
+    }
+
+    function getPagedWords() {
+      const visibleWords = getVisibleWords();
+      const pageCount = getPageCount();
+      currentPage = Math.min(currentPage, pageCount - 1);
+      const start = currentPage * WORDS_PER_PAGE;
+      return visibleWords.slice(start, start + WORDS_PER_PAGE);
+    }
+
+    function renderEraTabs() {
+      eraTabs.innerHTML = ERAS.map((era) => `
+        <button
+          type="button"
+          class="era-tab rounded-2xl px-4 py-3 text-sm font-black ${era.key === currentEra ? "is-active" : ""}"
+          data-era="${era.key}"
+          role="tab"
+          aria-selected="${era.key === currentEra}"
+        >
+          ${era.label}
+        </button>
+      `).join("");
+    }
+
+    function renderTargets() {
+      const pagedWords = getPagedWords();
+      const positions = TARGET_POSITION_SETS[pagedWords.length] || TARGET_POSITION_SETS[6];
+      targetLayer.innerHTML = pagedWords.map((word, index) => {
+        const position = positions[index];
+        return `
+          <button
+            type="button"
+            class="word-target rounded-3xl px-6 py-5 text-left"
+            data-word="${word.key}"
+            data-accent="${word.accent}"
+            style="--x: ${position.x}; --y: ${position.y};"
+          >
+            <span class="stamp" aria-hidden="true">획득</span>
+            <span class="word-tag block text-xs font-bold tracking-[0.2em]">${word.tag}</span>
+            <span class="mt-1 block text-2xl font-black">${word.title}</span>
+            <span class="mt-1 block text-sm text-white/72">${word.summary}</span>
+          </button>
+        `;
+      }).join("");
+
+      getTargets().forEach((target) => {
+        target.addEventListener("click", () => openCard(target.dataset.word));
+      });
+    }
+
+    function renderPagination() {
+      const pageCount = getPageCount();
+      const hasMore = currentPage < pageCount - 1;
+      pageInfo.textContent = `${currentPage + 1} / ${pageCount}`;
+      prevPage.disabled = currentPage === 0;
+      nextPage.disabled = !hasMore;
+      nextPage.classList.toggle("has-more", hasMore);
+      nextPage.setAttribute(
+        "aria-label",
+        hasMore ? "다음 별자리 보기, 아직 더 볼 단어가 있습니다." : "다음 별자리 보기"
+      );
+    }
+
+    function renderApp() {
+      totalEl.textContent = String(WORDS.length);
+      renderEraTabs();
+      renderTargets();
+      renderPagination();
+      updateCollectionUi();
+    }
+
+    function getTargets() {
+      return Array.from(document.querySelectorAll(".word-target"));
+    }
+
+    function updateCollectionUi() {
+      countEl.textContent = String(collected.size);
+      getTargets().forEach((target) => {
+        const isCollected = collected.has(target.dataset.word);
+        target.classList.toggle("is-collected", isCollected);
+        target.setAttribute("aria-pressed", String(isCollected));
+      });
+      collectButton.textContent = currentWordKey && collected.has(currentWordKey)
+        ? "이미 찍은 도장 확인"
+        : "확인하고 도장 찍기";
+    }
+
+    function openCard(wordKey) {
+      const data = WORD_MAP[wordKey];
+      if (!data) return;
+
+      currentWordKey = wordKey;
+      lastFocused = document.activeElement;
+      getTargets().forEach((target) => target.classList.toggle("is-active", target.dataset.word === wordKey));
+      stage.classList.add("is-aiming");
+
+      window.setTimeout(() => {
+        document.querySelector("#modalKind").textContent = data.kind;
+        document.querySelector("#modalTitle").textContent = data.title;
+        document.querySelector("#modalFrom").textContent = data.from;
+        document.querySelector("#modalTo").textContent = data.to;
+        document.querySelector("#modalBody").textContent = data.body;
+        document.querySelector("#modalType").textContent = data.type;
+        document.querySelector("#modalHistory").textContent = data.history;
+        document.querySelector("#modalQuestion").textContent = data.question;
+        updateCollectionUi();
+        modal.classList.add("is-open");
+        document.body.style.overflow = "hidden";
+        closeButton.focus();
+        stage.classList.remove("is-aiming");
+      }, 620);
+    }
+
+    function closeCard() {
+      modal.classList.remove("is-open");
+      document.body.style.overflow = "";
+      getTargets().forEach((target) => target.classList.remove("is-active"));
+      if (lastFocused && typeof lastFocused.focus === "function") {
+        lastFocused.focus();
+      }
+    }
+
+    function collectCurrentWord() {
+      if (!currentWordKey) return;
+      const before = collected.size;
+      collected.add(currentWordKey);
+      saveCollection();
+      updateCollectionUi();
+      closeCard();
+      showToast(collected.size > before ? "탐구 스탬프를 찍었습니다." : "이미 수집한 단어입니다.");
+    }
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.setAttribute("aria-hidden", "false");
+      toast.classList.add("is-showing");
+      window.clearTimeout(showToast.timer);
+      showToast.timer = window.setTimeout(() => {
+        toast.classList.remove("is-showing");
+        toast.setAttribute("aria-hidden", "true");
+      }, 1900);
+    }
+
+    eraTabs.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-era]");
+      if (!button) return;
+      currentEra = button.dataset.era;
+      currentPage = 0;
+      renderApp();
+    });
+
+    prevPage.addEventListener("click", () => {
+      currentPage = Math.max(0, currentPage - 1);
+      renderApp();
+    });
+
+    nextPage.addEventListener("click", () => {
+      currentPage = Math.min(getPageCount() - 1, currentPage + 1);
+      renderApp();
+    });
+
+    closeButton.addEventListener("click", closeCard);
+    laterButton.addEventListener("click", closeCard);
+    collectButton.addEventListener("click", collectCurrentWord);
+
+    resetButton.addEventListener("click", () => {
+      collected = new Set();
+      saveCollection();
+      updateCollectionUi();
+      showToast("수집품을 다시 비웠습니다.");
+    });
+
+    modal.addEventListener("click", (event) => {
+      if (event.target === modal) closeCard();
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && modal.classList.contains("is-open")) {
+        closeCard();
+      }
+    });
+
+    renderApp();
+  </script>
+</body>
+</html>
